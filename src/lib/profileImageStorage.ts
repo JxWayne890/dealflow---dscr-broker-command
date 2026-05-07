@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 
 const PROFILE_IMAGE_BUCKET = 'broker-assets';
-const MAX_IMAGE_BYTES = 1024 * 1024;
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 
 const getExtension = (file: File): string => {
     const typeExtension = file.type.split('/')[1]?.toLowerCase();
@@ -16,7 +16,7 @@ export const uploadProfileImage = async (file: File, slot: 'logo' | 'headshot'):
     }
 
     if (file.size > MAX_IMAGE_BYTES) {
-        throw new Error('Image must be 1MB or smaller.');
+        throw new Error('Image must be 3MB or smaller.');
     }
 
     const { data: { user }, error: userError } = await supabase.auth.getUser();

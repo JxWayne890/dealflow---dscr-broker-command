@@ -314,7 +314,7 @@ export const Settings = ({ onProfileUpdate, currentProfile }: SettingsProps) => 
                                                     }}
                                                 />
                                             </label>
-                                            <p className="mt-1 text-xs text-muted">JPG, GIF or PNG. 1MB max.</p>
+                                            <p className="mt-1 text-xs text-muted">JPG, GIF or PNG. 3MB max.</p>
                                         </div>
                                     </div>
                                 </div>
@@ -344,7 +344,7 @@ export const Settings = ({ onProfileUpdate, currentProfile }: SettingsProps) => 
                                                     }}
                                                 />
                                             </label>
-                                            <p className="mt-1 text-xs text-muted">JPG, GIF or PNG. 1MB max.</p>
+                                            <p className="mt-1 text-xs text-muted">JPG, GIF or PNG. 3MB max.</p>
                                         </div>
                                     </div>
                                 </div>

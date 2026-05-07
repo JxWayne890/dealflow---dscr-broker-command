@@ -37,7 +37,7 @@ VALUES (
     'broker-assets',
     'broker-assets',
     true,
-    1048576,
+    3145728,
     ARRAY['image/jpeg', 'image/png', 'image/gif', 'image/webp']
 )
 ON CONFLICT (id) DO UPDATE SET
