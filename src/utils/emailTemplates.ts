@@ -2,6 +2,8 @@ import { Quote, BrokerProfile } from '../types';
 import { calculateAmortizationSchedule } from './finance';
 import { formatPhoneNumber } from './formatters';
 
+const hasValue = (value: unknown): boolean => value !== undefined && value !== null && value !== '';
+
 export const generateHtmlEmail = (quoteInput: Partial<Quote> | Partial<Quote>[], profile: BrokerProfile, messageBody: string): string => {
   const quotes = Array.isArray(quoteInput) ? quoteInput : [quoteInput];
   const isComparison = quotes.length > 1;
@@ -18,6 +20,16 @@ export const generateHtmlEmail = (quoteInput: Partial<Quote> | Partial<Quote>[],
     const equityBuild = calculateAmortizationSchedule(q.loanAmount || 0, q.rate || 0, q.termYears || 30)
       .slice(0, 12)
       .reduce((acc, curr) => acc + curr.principal, 0);
+    const hasOrigination = hasValue(q.originationFeePercent) || hasValue(q.originationFee);
+    const hasBrokerFee = hasValue(q.brokerFeePercent) || hasValue(q.brokerFee);
+    const hasPrepayPenalty = Boolean(q.prepayPenalty?.trim());
+    const hasCostDetails = Boolean(q.monthlyPayment || q.closingFees || hasOrigination || q.uwFee || hasBrokerFee || hasPrepayPenalty);
+    const originationDisplay = hasValue(q.originationFeePercent)
+      ? `${q.originationFeePercent}%`
+      : `$${(q.originationFee || 0).toLocaleString()}`;
+    const brokerFeeDisplay = hasValue(q.brokerFeePercent)
+      ? `${q.brokerFeePercent}%`
+      : `$${(q.brokerFee || 0).toLocaleString()}`;
 
     return `
       <div style="margin-bottom: 32px; ${isComparison ? 'border-top: 2px solid #e5e7eb; padding-top: 24px;' : ''}">
@@ -54,7 +66,7 @@ export const generateHtmlEmail = (quoteInput: Partial<Quote> | Partial<Quote>[],
                     <div style="font-size:16px;font-weight:700;color:#d97706;">#${q.lenderCode.toUpperCase()}</div>
                   </td>
                 </tr>` : ''}
-                ${(q.monthlyPayment || q.closingFees || q.originationFee || q.uwFee) ? `
+                ${hasCostDetails ? `
                 <tr>
                   <td colspan="2" style="padding-top:16px;">
                     <div style="border-top:1px solid #e5e7eb;padding-top:16px;">
@@ -71,23 +83,30 @@ export const generateHtmlEmail = (quoteInput: Partial<Quote> | Partial<Quote>[],
                             <div style="font-size:18px;font-weight:700;color:#111827;">$${q.closingFees.toLocaleString()}</div>
                           </td>` : ''}
                         </tr>
-                        ${(q.originationFee || q.uwFee || q.brokerFee) ? `
+                        ${(hasOrigination || q.uwFee || hasBrokerFee) ? `
                         <tr>
-                          ${q.originationFee ? `
+                          ${hasOrigination ? `
                           <td width="33%" valign="top">
                             <div style="font-size:12px;text-transform:uppercase;color:#6b7280;font-weight:600;margin-bottom:4px;">Lender Origination</div>
-                            <div style="font-size:18px;font-weight:700;color:#111827;">${q.originationFeePercent ? `${q.originationFeePercent}%` : `$${q.originationFee.toLocaleString()}`}</div>
+                            <div style="font-size:18px;font-weight:700;color:#111827;">${originationDisplay}</div>
                           </td>` : ''}
                           ${q.uwFee ? `
                           <td width="33%" valign="top">
                             <div style="font-size:12px;text-transform:uppercase;color:#6b7280;font-weight:600;margin-bottom:4px;">UW Fee</div>
                             <div style="font-size:18px;font-weight:700;color:#111827;">$${q.uwFee.toLocaleString()}</div>
                           </td>` : ''}
-                          ${q.brokerFee ? `
+                          ${hasBrokerFee ? `
                             <td width="33%" valign="top">
                               <div style="font-size:12px;text-transform:uppercase;color:#6b7280;font-weight:600;margin-bottom:4px;">Broker Fee</div>
-                              <div style="font-size:18px;font-weight:700;color:#111827;">${q.brokerFeePercent ? `${q.brokerFeePercent}%` : `$${q.brokerFee.toLocaleString()}`}</div>
+                              <div style="font-size:18px;font-weight:700;color:#111827;">${brokerFeeDisplay}</div>
                             </td>` : ''}
+                        </tr>` : ''}
+                        ${hasPrepayPenalty ? `
+                        <tr>
+                          <td colspan="2" valign="top" style="padding-top:12px;">
+                            <div style="font-size:12px;text-transform:uppercase;color:#6b7280;font-weight:600;margin-bottom:4px;">Prepay Penalty</div>
+                            <div style="font-size:18px;font-weight:700;color:#111827;">${q.prepayPenalty}</div>
+                          </td>
                         </tr>` : ''}
                       </table>
                     </div>
@@ -191,7 +210,7 @@ ${isComparison ? `OPTION ${i + 1}:` : 'DEAL TERMS:'}
 - LTV: ${q.ltv}%
 - Rate: ${q.rate}%
 - Term: ${q.termYears} Years (${q.rateType || 'Fixed'})
-${q.lenderCode ? `- Lender Code: #${q.lenderCode.toUpperCase()}\n` : ''}${q.monthlyPayment ? `- Monthly P&I: $${q.monthlyPayment.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\n` : ''}${q.originationFee ? `- Lender Origination: ${q.originationFeePercent ? `${q.originationFeePercent}%` : `$${q.originationFee.toLocaleString()}`}\n` : ''}${q.uwFee ? `- UW Fee: $${q.uwFee.toLocaleString()}\n` : ''}${q.brokerFee ? `- Broker Fee: ${q.brokerFeePercent ? `${q.brokerFeePercent}%` : `$${q.brokerFee.toLocaleString()}`}\n` : ''}${q.closingFees ? `- Est. Closing Fees: $${q.closingFees.toLocaleString()}\n` : ''}${q.notes ? `- Notes: ${q.notes}\n` : ''}`;
+${q.lenderCode ? `- Lender Code: #${q.lenderCode.toUpperCase()}\n` : ''}${q.monthlyPayment ? `- Monthly P&I: $${q.monthlyPayment.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\n` : ''}${(hasValue(q.originationFeePercent) || hasValue(q.originationFee)) ? `- Lender Origination: ${hasValue(q.originationFeePercent) ? `${q.originationFeePercent}%` : `$${(q.originationFee || 0).toLocaleString()}`}\n` : ''}${q.uwFee ? `- UW Fee: $${q.uwFee.toLocaleString()}\n` : ''}${(hasValue(q.brokerFeePercent) || hasValue(q.brokerFee)) ? `- Broker Fee: ${hasValue(q.brokerFeePercent) ? `${q.brokerFeePercent}%` : `$${(q.brokerFee || 0).toLocaleString()}`}\n` : ''}${q.prepayPenalty ? `- Prepay Penalty: ${q.prepayPenalty}\n` : ''}${q.closingFees ? `- Est. Closing Fees: $${q.closingFees.toLocaleString()}\n` : ''}${q.notes ? `- Notes: ${q.notes}\n` : ''}`;
   }).join('\n----------------------------------------\n');
 
   return `${messageBody}

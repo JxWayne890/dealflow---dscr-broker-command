@@ -12,6 +12,13 @@ const corsHeaders = {
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
+const hasValue = (value: unknown) => value !== undefined && value !== null && value !== "";
+
+const formatFee = (amount: number | null | undefined, percent: number | null | undefined) => {
+  if (hasValue(percent)) return `${percent}%`;
+  return `$${(amount || 0).toLocaleString()}`;
+};
+
 // Helper for amortization (Ported from finance.ts)
 const calculateAmortizationSchedule = (loanAmount: number, annualRate: number, termYears: number) => {
   const monthlyRate = annualRate / 100 / 12;
@@ -46,6 +53,13 @@ const generateTextEmail = (quotes: any[], profile: any, messageBody: string, uns
     lines.push(`LTV: ${q.ltv}%`);
     lines.push(`Rate: ${q.rate}% (${q.term_years || 30}-Year ${q.rate_type || 'Fixed'})`);
     if (q.lender_code) lines.push(`Lender Code: #${String(q.lender_code).toUpperCase()}`);
+    if (hasValue(q.origination_fee_percent) || hasValue(q.origination_fee)) {
+      lines.push(`Lender Origination: ${formatFee(q.origination_fee, q.origination_fee_percent)}`);
+    }
+    if (hasValue(q.broker_fee_percent) || hasValue(q.broker_fee)) {
+      lines.push(`Broker Fee: ${formatFee(q.broker_fee, q.broker_fee_percent)}`);
+    }
+    if (q.prepay_penalty) lines.push(`Prepay Penalty: ${q.prepay_penalty}`);
     lines.push('');
   });
 
@@ -73,6 +87,10 @@ const generateHtmlEmail = (quotes: any[], profile: any, messageBody: string, uns
   const renderQuoteBlock = (quote: any, index: number) => {
     const schedule = calculateAmortizationSchedule(quote.loan_amount || 0, quote.rate || 0, quote.term_years || 30);
     const firstYearPrincipal = schedule.slice(0, 12).reduce((acc, curr) => acc + curr.principal, 0);
+    const hasOrigination = hasValue(quote.origination_fee_percent) || hasValue(quote.origination_fee);
+    const hasBrokerFee = hasValue(quote.broker_fee_percent) || hasValue(quote.broker_fee);
+    const hasPrepayPenalty = Boolean(quote.prepay_penalty);
+    const hasCostDetails = Boolean(quote.monthly_payment || quote.closing_fees || hasOrigination || quote.uw_fee || hasBrokerFee || hasPrepayPenalty);
 
     return `
       <div style="margin-bottom: 32px; ${isComparison ? 'border-top: 2px solid #e5e7eb; padding-top: 24px;' : ''}">
@@ -107,6 +125,52 @@ const generateHtmlEmail = (quotes: any[], profile: any, messageBody: string, uns
                   <td colspan="2" style="padding-top:14px;">
                     <div style="font-size:12px;text-transform:uppercase;color:#6b7280;font-weight:600;margin-bottom:4px;">Lender Code</div>
                     <div style="font-size:16px;font-weight:700;color:#d97706;">#${quote.lender_code.toUpperCase()}</div>
+                  </td>
+                </tr>` : ''}
+                ${hasCostDetails ? `
+                <tr>
+                  <td colspan="2" style="padding-top:16px;">
+                    <div style="border-top:1px solid #e5e7eb;padding-top:16px;">
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                        <tr>
+                          ${quote.monthly_payment ? `
+                          <td width="50%" valign="top" style="padding-bottom:12px;">
+                            <div style="font-size:12px;text-transform:uppercase;color:#6b7280;font-weight:600;margin-bottom:4px;">Monthly P&I</div>
+                            <div style="font-size:18px;font-weight:700;color:#111827;">$${quote.monthly_payment.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                          </td>` : ''}
+                          ${quote.closing_fees ? `
+                          <td width="50%" valign="top" style="padding-bottom:12px;">
+                            <div style="font-size:12px;text-transform:uppercase;color:#6b7280;font-weight:600;margin-bottom:4px;">Est. Closing Fees</div>
+                            <div style="font-size:18px;font-weight:700;color:#111827;">$${quote.closing_fees.toLocaleString()}</div>
+                          </td>` : ''}
+                        </tr>
+                        ${(hasOrigination || quote.uw_fee || hasBrokerFee) ? `
+                        <tr>
+                          ${hasOrigination ? `
+                          <td width="33%" valign="top">
+                            <div style="font-size:12px;text-transform:uppercase;color:#6b7280;font-weight:600;margin-bottom:4px;">Lender Origination</div>
+                            <div style="font-size:18px;font-weight:700;color:#111827;">${formatFee(quote.origination_fee, quote.origination_fee_percent)}</div>
+                          </td>` : ''}
+                          ${quote.uw_fee ? `
+                          <td width="33%" valign="top">
+                            <div style="font-size:12px;text-transform:uppercase;color:#6b7280;font-weight:600;margin-bottom:4px;">UW Fee</div>
+                            <div style="font-size:18px;font-weight:700;color:#111827;">$${quote.uw_fee.toLocaleString()}</div>
+                          </td>` : ''}
+                          ${hasBrokerFee ? `
+                          <td width="33%" valign="top">
+                            <div style="font-size:12px;text-transform:uppercase;color:#6b7280;font-weight:600;margin-bottom:4px;">Broker Fee</div>
+                            <div style="font-size:18px;font-weight:700;color:#111827;">${formatFee(quote.broker_fee, quote.broker_fee_percent)}</div>
+                          </td>` : ''}
+                        </tr>` : ''}
+                        ${hasPrepayPenalty ? `
+                        <tr>
+                          <td colspan="2" valign="top" style="padding-top:12px;">
+                            <div style="font-size:12px;text-transform:uppercase;color:#6b7280;font-weight:600;margin-bottom:4px;">Prepay Penalty</div>
+                            <div style="font-size:18px;font-weight:700;color:#111827;">${quote.prepay_penalty}</div>
+                          </td>
+                        </tr>` : ''}
+                      </table>
+                    </div>
                   </td>
                 </tr>` : ''}
               </table>

@@ -448,23 +448,28 @@ export const campaignService = {
 
         // 4. Map database quote row back to Quote type for generator
         const mapToQuoteObj = (q: any) => ({
-            id: q.id || q.quotes?.id,
-            investorName: q.investor_name || q.quotes?.investor_name,
-            investorEmail: q.investor_email || q.quotes?.investor_email,
-            propertyAddress: q.property_address || q.quotes?.property_address,
-            propertyState: q.property_state || q.quotes?.property_state,
-            loanAmount: q.loan_amount || q.quotes?.loan_amount,
-            ltv: q.ltv || q.quotes?.ltv,
-            rate: q.rate || q.quotes?.rate,
-            termYears: q.term_years || q.quotes?.term_years,
-            rateType: q.rate_type || q.quotes?.rate_type,
-            monthlyPayment: q.monthly_payment || q.quotes?.monthly_payment,
-            closingFees: q.closing_fees || q.quotes?.closing_fees,
-            originationFee: q.origination_fee || q.quotes?.origination_fee,
-            uwFee: q.uw_fee || q.quotes?.uw_fee,
-            lenderCode: q.lender_code || q.quotes?.lender_code,
-            dealType: q.deal_type || q.quotes?.deal_type,
-            scheduleUrl: `${BASE_URL}/?view=schedule&quoteId=${q.id || q.quotes?.id}`
+            id: q.id ?? q.quotes?.id,
+            investorName: q.investor_name ?? q.quotes?.investor_name,
+            investorEmail: q.investor_email ?? q.quotes?.investor_email,
+            propertyAddress: q.property_address ?? q.quotes?.property_address,
+            propertyState: q.property_state ?? q.quotes?.property_state,
+            loanAmount: q.loan_amount ?? q.quotes?.loan_amount,
+            ltv: q.ltv ?? q.quotes?.ltv,
+            rate: q.rate ?? q.quotes?.rate,
+            termYears: q.term_years ?? q.quotes?.term_years,
+            rateType: q.rate_type ?? q.quotes?.rate_type,
+            monthlyPayment: q.monthly_payment ?? q.quotes?.monthly_payment,
+            closingFees: q.closing_fees ?? q.quotes?.closing_fees,
+            originationFee: q.origination_fee ?? q.quotes?.origination_fee,
+            originationFeePercent: q.origination_fee_percent ?? q.quotes?.origination_fee_percent,
+            uwFee: q.uw_fee ?? q.quotes?.uw_fee,
+            brokerFee: q.broker_fee ?? q.quotes?.broker_fee,
+            brokerFeePercent: q.broker_fee_percent ?? q.quotes?.broker_fee_percent,
+            brokerFeeType: q.broker_fee_type ?? q.quotes?.broker_fee_type,
+            prepayPenalty: q.prepay_penalty ?? q.quotes?.prepay_penalty,
+            lenderCode: q.lender_code ?? q.quotes?.lender_code,
+            dealType: q.deal_type ?? q.quotes?.deal_type,
+            scheduleUrl: `${BASE_URL}/?view=schedule&quoteId=${q.id ?? q.quotes?.id}`
         });
 
         const mainQuoteObj = mapToQuoteObj(sub.quotes);

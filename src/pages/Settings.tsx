@@ -4,7 +4,7 @@ import { Button } from '../components/Button';
 import { supabase } from '../lib/supabase';
 import { ProfileService } from '../services/profileService';
 import { InviteService } from '../services/inviteService';
-import { uploadImageToImgBB } from '../lib/imgbb';
+import { uploadProfileImage } from '../lib/profileImageStorage';
 import { BrokerProfile } from '../types';
 import { useToast } from '../contexts/ToastContext';
 import { formatPhoneNumber } from '../utils/formatters';
@@ -179,7 +179,7 @@ export const Settings = ({ onProfileUpdate, currentProfile }: SettingsProps) => 
         // showToast('Uploading image...', 'info'); // Optional, maybe too noisy
 
         try {
-            const url = await uploadImageToImgBB(file);
+            const url = await uploadProfileImage(file, field === 'logoUrl' ? 'logo' : 'headshot');
             const updatedProfile = { ...profile, [field]: url };
 
             // Save immediately to persist the URL
