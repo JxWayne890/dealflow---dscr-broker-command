@@ -886,8 +886,9 @@ export const Login = () => {
                         <Logo className="h-8 w-auto" variant='icon' isDark={isDarkMode} />
                         <Logo className="h-6 w-auto" variant='full' isDark={isDarkMode} />
                     </div>
-                    <div className={`${isDarkMode ? 'text-slate-500' : 'text-slate-400'} text-sm`}>
+                    <div className={`${isDarkMode ? 'text-slate-500' : 'text-slate-400'} text-sm text-center md:text-right`}>
                         © {new Date().getFullYear()} All rights reserved.
+                        <span className="block">Website by <a href="https://theprovidersystem.com/" className="hover:underline">The Provider System</a></span>
                     </div>
                 </div>
             </footer>
